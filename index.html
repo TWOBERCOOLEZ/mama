@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пион для мамы</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#170d1c;--fg:#ffd6e7;--soft:#f3a6c4}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{display:flex;flex-direction:column;align-items:center;font-family:Georgia,"Times New Roman",serif;padding:16px 12px 32px;min-height:100vh}
+pre{margin:0;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;line-height:1.2;white-space:pre}
+#t{font-size:clamp(22px,7vw,34px);text-align:center;margin:18px 0 14px;min-height:1.3em;color:#ff9cc6;text-shadow:0 0 14px #e0407f88}
+#p{text-align:center;font-style:italic;font-size:clamp(15px,4.4vw,19px);line-height:1.6;max-width:30em;color:var(--soft)}
+#p div{opacity:0;transform:translateY(6px);transition:opacity 1.4s,transform 1.4s}
+#p div.on{opacity:1;transform:none}
+button{margin-top:22px;background:none;border:1px solid #f3a6c4aa;color:var(--soft);border-radius:20px;padding:8px 18px;font:inherit;font-size:14px;opacity:0;transition:opacity 1s}
+button.on{opacity:1}
+</style>
+</head>
+<body>
+<pre id="f"></pre>
+<div id="t"></div>
+<div id="p">
+<div>Посвящаю Юленьке сегодня</div>
+<div>Строки стихотворные любя.</div>
+<div>Мне бы рай казался преисподней,</div>
+<div>Если бы там не было тебя!</div>
+</div>
+<button id="r">Ещё раз ✿</button>
+<script>
+const W=40,H=25,CX=20,CY=9,L=7,ramp=".:-=+*#%@";
+const pal=["#ffd9e8","#ffc4dc","#ffadcd","#ff94bf","#f77bb0","#ea5f9d","#d94789"];
+const GR="#5fb36a",pre=document.getElementById("f"),T=document.getElementById("t"),P=document.getElementById("p"),B=document.getElementById("r");
+const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+function fit(){pre.style.fontSize=Math.min(16,(innerWidth-24)/(W*0.61))+"px"}
+addEventListener("resize",fit);fit();
+
+function frame(t,time){
+  const g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill(null));
+  for(let y=15;y<H;y++)g[y][CX]=["|",GR];
+  for(let k=1;k<=5;k++){
+    g[24-k][CX-k]=["\\",GR];g[25-k][CX-k]=[";",GR];
+    g[24-k][CX+k]=["/",GR];g[25-k][CX+k]=[";",GR];
+  }
+  const s=1+0.55*(1-t);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=x-CX;
+    const gy=(y-CY-2)*2,gr=Math.hypot(dx,gy);
+    if(gr<5.2*(1-cl(t*1.8,0,1))&&gy>-2)g[y][x]=[gr>3?"%":"#",GR];
+    const dy=(y-CY)*2/s,r=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
+    for(let i=0;i<L;i++){
+      const f=i/(L-1),p=cl((t-f*0.4)/0.6,0,1),e=p*p*(3-2*p);
+      const maxR=12.5-8.5*f,bud=4.6-2.6*f;
+      let R=bud+(maxR-bud)*e;
+      R*=1+0.2*e*Math.cos((5+i%3)*th+i*0.9+t*(i%2?1.2:-1.2));
+      R*=1+0.015*Math.sin(time*2+i);
+      if(r<R){
+        const q=r/R;
+        g[y][x]=[ramp[Math.min(8,Math.floor(q*q*9))],pal[i]];
+      }
+    }
+    if(t>0.55){
+      const ee=cl((t-0.55)/0.3,0,1);
+      if(r<3.2*ee&&(x*7+y*13)%3===0)g[y][x]=["*","#ffd54a"];
+    }
+  }
+  let out="";
+  for(let y=0;y<H;y++){
+    let run="",col=null;
+    for(let x=0;x<W;x++){
+      const c=g[y][x],ch=c?c[0]:" ",cc=c?c[1]:null;
+      if(cc!==col){if(run)out+=col?`<span style="color:${col}">${run}</span>`:run;run="";col=cc}
+      run+=ch;
+    }
+    out+=(col?`<span style="color:${col}">${run}</span>`:run)+"\n";
+  }
+  pre.innerHTML=out;
+}
+
+const MSG="С днём рождения мамуля!";
+let raf,timers=[],t0;
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function reveal(){
+  let i=0;
+  (function type(){
+    T.textContent=MSG.slice(0,++i);
+    if(i<MSG.length)later(type,80);
+    else{
+      [...P.children].forEach((d,k)=>later(()=>d.classList.add("on"),700+k*1300));
+      later(()=>B.classList.add("on"),700+4*1300);
+    }
+  })();
+}
+function start(){
+  cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers=[];
+  T.textContent="";B.classList.remove("on");[...P.children].forEach(d=>d.classList.remove("on"));
+  t0=performance.now();let shown=false;
+  (function loop(now){
+    const el=(now-t0)/1000,raw=cl((el-0.8)/9,0,1),t=raw<.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2;
+    frame(t,el);
+    if(raw>=1&&!shown){shown=true;reveal()}
+    raf=requestAnimationFrame(loop);
+  })(t0);
+}
+B.addEventListener("click",start);
+start();
+</script>
+</body>
+</html>
